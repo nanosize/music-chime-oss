@@ -1,4 +1,10 @@
+export interface IntervalSettings {
+  color?: string | null;
+  mode?: number;
+}
+
 export interface ChimeSchedule {
+  interval?: IntervalSettings;
   id: string;
   time: string;
   enabled: boolean;

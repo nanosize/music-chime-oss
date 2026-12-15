@@ -1,3 +1,4 @@
+import { mins, parseInterval, theme } from './lib/interval';
 import { Notice, type NoticeData, type NoticeKind } from './components/Notice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChimeSchedule, ChimeSound, LibrarySound, SettingsBackup } from './types';
@@ -162,7 +163,7 @@ export default function App() {
   const pausedAtRef = useRef<number | null>(null);
   const [isIPadDevice] = useState(isIPad);
   const isIPadHomeApp = isIPadDevice && isStandaloneApp();
-  const [settingsOpen, setSettingsOpen] = useState<false | 'schedule' | 'speaker' | 'add'>(false);
+  const [settingsOpen, setSettingsOpen] = useState<false | 'schedule' | 'speaker'>(false);
   const [speakerSettingsVisible, setSpeakerSettingsVisible] = useState(true);
   const [restoreSavedSpeaker, setRestoreSavedSpeaker] = useState(() => {
     try { return sessionStorage.getItem(SPEAKER_SYNC_UNLOCKED_KEY) === '1'; } catch { return false; }
@@ -238,6 +239,11 @@ export default function App() {
   const speakerClockRef = useRef<{ offsetMs: number } | null>(null);
   const assetCacheRef = useRef(new WeakMap<LibrarySound, { assetId: string; uploadedAt: number; promise?: Promise<string> }>());
   const assetUploadFailureAtRef = useRef(new Map<string, number>());
+  // An interval ends at the next registered time. Do not carry the last lesson overnight.
+  const minute = now.getHours()*60 + now.getMinutes();
+  const intervalIndex = schedules.findIndex((s,i)=> i+1<schedules.length &&
+    minute>=mins(s.time) && minute<mins(schedules[i+1].time));
+  const slot = schedules[intervalIndex];
   const speaker = useSpeakerHost(import.meta.env.MODE === 'server' && restoreSavedSpeaker);
   const speakerTransitionRef = useRef(false);
   speakerClockRef.current = speaker.clock?.ready ? { offsetMs: speaker.clock.offsetMs } : null;
@@ -1283,6 +1289,7 @@ export default function App() {
         exportedAt: new Date().toISOString(),
         schedules: stored.schedules.map((schedule) => ({
           id: schedule.id,
+          interval: schedule.interval,
           time: schedule.time,
           enabled: Boolean(schedule.enabled),
           soundId: schedule.soundId || '',
@@ -1348,6 +1355,7 @@ export default function App() {
         if (item.label != null && typeof item.label !== 'string') throw new Error('表示ラベルの形式が正しくありません。');
         return {
           id: item.id,
+          interval: parseInterval(item.interval),
           time: item.time,
           enabled: item.enabled,
           soundId: item.soundId || '',
@@ -1482,23 +1490,30 @@ export default function App() {
   }).format(now), [now]);
   let timeLabel = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   let secondsLabel = pad(now.getSeconds());
-  let modeHint = '時計を押すと残り時間を表示';
-  let timeAriaLabel = next ? '次のチャイムまでの残り時間を表示' : '現在時刻';
-  if (countdownMode && next) {
-    const remaining = Math.max(0, Math.ceil((next.date.getTime() - now.getTime()) / 1000));
-    const minutesAndSeconds = `${pad(Math.floor((remaining % 3600) / 60))}:${pad(remaining % 60)}`;
-    timeLabel = remaining >= 3600
-      ? `${pad(Math.floor(remaining / 3600))}:${minutesAndSeconds}`
-      : minutesAndSeconds;
-    secondsLabel = '';
-    modeHint = '次のチャイムまで · クリックで現在時刻';
-    timeAriaLabel = '次のチャイムまでの残り時間を表示中。クリックで現在時刻に戻します';
+  let modeHint = 'クリックで次のチャイムまで';
+  let timeAriaLabel = '現在時刻を表示中。クリックで次のチャイムまで切り替えます';
+  if (countdownMode) {
+    if (next) {
+      const remaining = Math.max(0, Math.ceil((next.date.getTime() - now.getTime()) / 1000));
+      const minutesAndSeconds = `${pad(Math.floor((remaining % 3600) / 60))}:${pad(remaining % 60)}`;
+      timeLabel = remaining >= 3600
+        ? `${pad(Math.floor(remaining / 3600))}:${minutesAndSeconds}`
+        : minutesAndSeconds;
+      secondsLabel = '';
+      modeHint = '次のチャイムまで · クリックで現在時刻';
+      timeAriaLabel = '次のチャイムまでの残り時間を表示中。クリックで現在時刻に戻します';
+    } else {
+      timeLabel = '--:--';
+      secondsLabel = '';
+      modeHint = '有効なスケジュールがありません · クリックで現在時刻';
+      timeAriaLabel = '有効なスケジュールがありません。クリックで現在時刻に戻します';
+    }
   }
 
   let nextTitle = '—';
   let nextLabel = '';
   let showNextLabel = false;
-  let nextActionLabel = schedules.length ? '設定を見直す' : '時刻を追加';
+  let nextActionLabel = schedules.length ? '設定を見直す' : '時刻と音源を設定';
   if (next) {
     const sameDay = next.date.toDateString() === now.toDateString();
     const tomorrow = new Date(now);
@@ -1575,14 +1590,14 @@ export default function App() {
 
   return (
     <>
-      <div ref={appRef} className={`app${isIPadHomeApp ? ' ipad-home-app' : isIPadDevice ? ' ipad-browser' : ''}${presentationMode || isFullscreen ? ' presentation-mode' : ''}`}>
+      <div ref={appRef} style={theme(slot?.interval)} className={`app interval-theme${isIPadHomeApp ? ' ipad-home-app' : isIPadDevice ? ' ipad-browser' : ''}${presentationMode || isFullscreen ? ' presentation-mode' : ''}`}>
         <ClockPanel
           notice={!settingsOpen && <Notice value={toast} dismiss={dismissToast} />}
           dateLabel={dateLabel}
           timeLabel={timeLabel}
           secondsLabel={secondsLabel}
           remainingRatio={remainingRatio}
-          countdownMode={countdownMode && Boolean(next)}
+          countdownMode={countdownMode}
           currentLabel={previous?.schedule.label.trim() ?? ''}
           modeHint={modeHint}
           timeAriaLabel={timeAriaLabel}
@@ -1597,7 +1612,6 @@ export default function App() {
           online={online}
           speakerVisible={speakerSettingsVisible && import.meta.env.MODE === 'server'}
           onToggleCountdown={() => setCountdownMode((value) => !value)}
-          onAddTime={() => { dismissToast(); setSettingsOpen(schedules.length ? 'schedule' : 'add'); }}
           onOpenSettings={() => { dismissToast(); setSettingsOpen('schedule'); }}
           onSecretTap={handleSecretTap}
           onToggleAudio={() => void enableAudio()}
@@ -1609,7 +1623,6 @@ export default function App() {
         <ScheduleDialog
           open={settingsOpen !== false}
           notice={toast && <Notice value={toast} dismiss={dismissToast} />}
-          startAdding={settingsOpen === 'add'}
           focusSpeaker={settingsOpen === 'speaker'}
           schedules={schedules}
           sounds={sounds}

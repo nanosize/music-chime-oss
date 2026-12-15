@@ -24,7 +24,6 @@ interface ClockPanelProps {
   online: boolean;
   speakerVisible: boolean;
   onToggleCountdown: () => void;
-  onAddTime: () => void;
   onOpenSettings: () => void;
   onSecretTap: () => void;
   onToggleAudio: () => void;
@@ -55,7 +54,6 @@ export function ClockPanel({
   online,
   speakerVisible,
   onToggleCountdown,
-  onAddTime,
   onOpenSettings,
   onSecretTap,
   onToggleAudio,
@@ -139,7 +137,7 @@ export function ClockPanel({
       finish.cancel();
     };
   }, [showAudioIcon, showStartOverlay]);
-  const displayedNextLabel = nextLabel;
+  const displayedNextLabel = nextLabel || (remainingRatio !== null ? 'ラベル未設定' : '');
   const audioPlaying = audioReady && !audioNeedsResume;
   const audioLabel = audioNeedsResume ? 'チャイムの音を再開' : audioPlaying ? 'チャイムを一時停止' : showStartOverlay ? 'チャイムの音をオンにする' : 'チャイムを有効にする';
   const audioToggle = (
@@ -159,9 +157,9 @@ export function ClockPanel({
         <span>次のチャイム</span>
         <div className="next-main">
           <strong id="nextChime">{nextTitle}</strong>
-          <span className="next-label" id="nextLabel" hidden={!showNextLabel} title={displayedNextLabel}>{displayedNextLabel}</span>
+          <span className="next-label" id="nextLabel" hidden={!showNextLabel && remainingRatio === null} title={displayedNextLabel}>{displayedNextLabel}</span>
         </div>
-
+        <button type="button" className="next-action" id="nextAction" hidden={!showNextAction} onClick={onOpenSettings}>{nextActionLabel}</button>
       </div>
     </div>
   );
@@ -201,7 +199,7 @@ export function ClockPanel({
                 <button type="button" ref={clockDisplayRef}
                   className={`time-line${showCountdownRing ? ' countdown-ring' : ''}`}
                   id="clockDisplay" aria-live="off" aria-label={timeAriaLabel}
-                  inert={showStartOverlay || showNextAction}
+                  inert={showStartOverlay}
                   aria-describedby={showCountdownRing ? (currentLabel ? 'currentChimeLabel clockDate' : 'clockDate') : undefined}
                   onClick={onToggleCountdown}>
                   {showCountdownRing && (
@@ -230,11 +228,8 @@ export function ClockPanel({
                 {nextChimeInfo}
               </>}
             </div>
-            {!showCountdownRing && !showNextAction && <div ref={clockHintRef} className="clock-mode-hint" id="clockModeHint">{modeHint}</div>}
-            {!showCountdownRing && (showNextAction ?
-              <button className="master-button" id="nextAction" onClick={onAddTime}>
-                <Icon name="plus" />{nextActionLabel}
-              </button> : <>{nextChimeInfo}{audioToggle}</>)}
+            {!showCountdownRing && <div ref={clockHintRef} className="clock-mode-hint" id="clockModeHint">{modeHint}</div>}
+            {!showCountdownRing && <>{nextChimeInfo}{audioToggle}</>}
           </div>
         </section>
       </main>

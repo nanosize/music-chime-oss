@@ -172,6 +172,7 @@ export async function patchSchedule(id: string, changes: Partial<ChimeSchedule>)
         return;
       }
       const updated = { ...current, ...changes, id };
+      if (changes.interval) updated.interval = { ...current.interval, ...changes.interval };
       // Merge only edited fields against the latest row inside this transaction.
 
       withAssignedSound(tx, updated.soundId, () => {

@@ -4,6 +4,7 @@ import App from './App';
 import { SpeakerView } from './components/speaker/SpeakerView';
 import { SPEAKER_PAGE_PATHS } from './lib/sync/protocol';
 import './styles.css';
+import './components/interval.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Application root was not found');

@@ -278,6 +278,9 @@
     .next-countdown { color: var(--muted); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
     .next-countdown[hidden] { display: none; }
     .next-copy small { min-width: 0; overflow: hidden; color: var(--muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+    .next-action { min-height: 44px; justify-self: start; margin-top: 4px; border: 0; border-radius: 0; padding: 4px 0; color: var(--accent); background: transparent; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .next-action:hover { color: var(--accent-hover); }
+    .next-action[hidden] { display: none !important; }
     .master-button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; width: min(336px, 100%); min-height: 68px; flex: 0 0 auto; margin-top: clamp(32px, 5vh, 48px); border: 1px solid var(--accent); border-radius: var(--radius-control); padding: 0 24px; color: var(--white); background: var(--accent); font-size: 16px; font-weight: 600; transition: color var(--feedback), background-color var(--feedback), border-color var(--feedback); }
     .master-button:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
     .master-button.enabled { border-color: var(--line); color: var(--accent); background: var(--accent-soft); }
@@ -450,7 +453,10 @@
       .time-seconds { margin-left: 8px; font-size: clamp(38px, 10vw, 68px); }
       .clock-mode-hint { margin-top: 16px; font-size: 14px; }
       .clock-bottom { align-items: stretch; flex-direction: column; gap: 16px; margin-top: 24px; padding-top: 16px; }
-      .master-button { width: 100%; }
+      .next-action { min-height: 44px; justify-self: start; margin-top: 4px; border: 0; border-radius: 0; padding: 4px 0; color: var(--accent); background: transparent; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+    .next-action:hover { color: var(--accent-hover); }
+    .next-action[hidden] { display: none !important; }
+    .master-button { width: 100%; }
     }
     @media (max-width: 640px) and (orientation: portrait) {
       #fullscreenToggle { display: none; }
@@ -529,10 +535,4 @@
       .clock-panel { min-height: max(500px, calc(100svh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); }
     }
 
-    #nextAction { width: min(256px, 100%); min-height: 56px; }
     .dialog-version { text-underline-offset: 3px; align-self: flex-start; border: 0; }
-    .time-line[inert] { cursor: default; }
-    @media (min-width: 380px) {
-      #scheduleOpen { width: auto; white-space: nowrap; }
-      #scheduleOpen span { display: inline; }
-    }

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 import type { ChimeSchedule, ChimeSound, LibrarySound } from '../types';
 import { BUILT_IN_SOUNDS, formatFileSize, MAX_CUSTOM_AUDIO_KILOBYTES } from '../lib/sounds';
+import {IntervalBand, IntervalEditor} from './IntervalEditor';
 import { Icon } from './Icon';
 import { OfflineSettings, offlineSupported } from './OfflineSettings';
 import { SpeakerSettings, type SpeakerSettingsProps } from './speaker/SpeakerSettings';
@@ -9,9 +10,7 @@ import { SpeakerSettings, type SpeakerSettingsProps } from './speaker/SpeakerSet
 interface ScheduleDialogProps {
   open: boolean;
   notice: ReactNode;
-  startAdding: boolean;
   focusSpeaker: boolean;
-
   schedules: ChimeSchedule[];
   sounds: LibrarySound[];
   loadError: string;
@@ -166,9 +165,7 @@ function ScheduleEditor({
 export function ScheduleDialog({
   open,
   notice,
-  startAdding,
   focusSpeaker,
-
   schedules,
   sounds,
   loadError,
@@ -196,11 +193,33 @@ export function ScheduleDialog({
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = newSchedule ?? schedules.find(item => item.id === editingId);
+  const [slotId, setSlotId] = useState<string|null>(null);
+  const slotIndex = schedules.findIndex(s=>s.id===slotId);
+  const slot = schedules[slotIndex];
+  const end = schedules[slotIndex+1];
   const [selected, setSelected] = useState<Tab>('schedule');
   const tabs: Tab[] = ['schedule', 'library'];
   if (offlineSupported) tabs.push('offline');
   if (speakerSync) tabs.push('speaker');
   const active = tabs.includes(selected) ? selected : 'schedule';
+  const detail = !!(open && active==='schedule' && slot && end && !editing);
+  const savedScroll = useRef(0);
+  const selectSlot = (id:string|null)=>{
+    const list=document.getElementById('scheduleList');
+    if(id && list)savedScroll.current=list.scrollTop;
+    setSlotId(id);
+  };
+  useLayoutEffect(()=>{
+    if(!open || editing || active!=='schedule')setSlotId(null);
+  },[open,editing,active]);
+  useLayoutEffect(()=>{
+    if(detail && document.querySelector<HTMLElement>('.pane .back')?.offsetWidth)
+      document.querySelector<HTMLElement>('.pane .back')?.focus({preventScroll:true});
+    if(!detail && open && !editing){
+      const list=document.getElementById('scheduleList');
+      if(list)list.scrollTop=savedScroll.current;
+    }
+  },[detail,open,editing]);
   const stopEditing = () => {
     setNewSchedule(null);
     setEditingId(null);
@@ -214,11 +233,8 @@ export function ScheduleDialog({
       return;
     }
     setSelected(focusSpeaker ? 'speaker' : 'schedule');
-    if (!dialog.open) {
-      if (startAdding) setNewSchedule(createScheduleDraft());
-      dialog.showModal();
-    }
-  }, [open, focusSpeaker, startAdding]);
+    if (!dialog.open) dialog.showModal();
+  }, [open, focusSpeaker]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -251,7 +267,7 @@ export function ScheduleDialog({
   };
 
   return (
-    <dialog ref={dialogRef} className="schedule-dialog" id="scheduleDialog" aria-labelledby="scheduleHeading" onClose={handleDialogClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <dialog data-detail={detail} ref={dialogRef} className="schedule-dialog" id="scheduleDialog" aria-labelledby="scheduleHeading" onClose={handleDialogClose} onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="dialog-header">
         <div><h2 id="scheduleHeading">チャイム設定</h2></div>
         <button type="button" className="dialog-close" id="closeSchedule" aria-label="閉じる" title="閉じる" onClick={onClose}><Icon name="close" /></button>
@@ -284,6 +300,7 @@ export function ScheduleDialog({
           <button type="button" className="add-button" id="addSchedule" disabled={Boolean(editing) || !settingsReady}
             onClick={() => setNewSchedule(createScheduleDraft())}><Icon name="plus" />時刻を追加</button>
         </div>
+        <div className={editing ? "split editing":detail ? "split selected":"split"}>
         <div className="schedule-list" id="scheduleList">
           {editing && (
             <ScheduleEditor key={editing.id} schedule={editing} sounds={sounds} isNew={Boolean(newSchedule)}
@@ -299,8 +316,8 @@ export function ScheduleDialog({
           ) : !settingsReady ? (
             <div className="empty-state schedule-empty" role="status">設定を読み込んでいます。</div>
           ) : schedules.length === 0 && !newSchedule ? (
-            <div className="empty-state schedule-empty">時刻はまだ登録されていません。</div>
-          ) : schedules.map((schedule) => {
+            <div className="empty-state schedule-empty">時刻はまだ登録されていません。上のボタンから追加できます。</div>
+          ) : schedules.map((schedule,index) => {
             const sound = sounds.find(item => item.id === schedule.soundId) ?? BUILT_IN_SOUNDS.find(item => item.id === schedule.soundId);
             return (
               <div key={schedule.id}><div className="schedule-card schedule-row" data-id={schedule.id}>
@@ -316,9 +333,14 @@ export function ScheduleDialog({
                 <button type="button" className="icon-button delete-button" aria-label="この時刻を削除" title="削除"
                   disabled={Boolean(editing)} onClick={() => onDeleteSchedule(schedule.id)}><Icon name="trash" /></button>
               </div>
+              {!editing && schedules[index+1] && <IntervalBand row={schedule} end={schedules[index+1]}
+                selected={schedule===slot} onClick={()=>selectSlot(schedule===slot?null:schedule.id)} />}
               </div>
             );
           })}
+        </div>
+        {detail && <IntervalEditor key={slot.id} row={slot} end={end}
+          close={onClose} back={()=>selectSlot(null)} save={onUpdateSchedule}/>}
         </div>
       </section>
       <section className="library-section" role="tabpanel" id="panel-library" aria-labelledby="tab-library" hidden={active !== 'library'}>
