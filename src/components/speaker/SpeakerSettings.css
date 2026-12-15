@@ -1,0 +1,41 @@
+.speaker-sync-section { padding: 24px 0 4px; border-top: 1px solid var(--line); }
+.speaker-sync-heading { align-items: flex-start; }
+.speaker-sync-heading p, .speaker-sync-actions p { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.speaker-sync-status { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.speaker-sync-status.status-connected { border-color: #cbded2; color: #246247; background: #edf5ef; }
+.speaker-sync-status.status-error, .speaker-sync-status.status-ended { color: var(--danger); }
+.speaker-sync-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.speaker-sync-notice, .speaker-sync-error { margin: 14px 0 0; border-radius: var(--radius-control); padding: 12px 14px; color: var(--muted); background: var(--accent-soft); font-size: 14px; line-height: 1.5; }
+.speaker-sync-error { color: var(--danger); background: #fbf0ed; }
+.speaker-invite { display: grid; grid-template-columns: 144px minmax(0, 1fr); align-items: center; gap: 20px; margin-top: 20px; border: 1px solid var(--line-soft); border-radius: var(--radius-dialog); padding: 16px; background: var(--white); }
+.speaker-invite-qr { display: grid; width: 144px; height: 144px; place-items: center; overflow: hidden; border-radius: 8px; color: var(--quiet); background: #fff; font-size: 12px; }
+.speaker-invite-qr img { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.speaker-invite-copy { min-width: 0; }
+.speaker-invite-url { display: block; width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-control); padding: 0 12px; color: var(--ink); background: var(--paper); font-size: 13px; }
+.speaker-inline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
+.speaker-inline-actions > span { color: var(--quiet); font-size: 12px; }
+.speaker-sync-message { margin: 4px 0 0; color: var(--accent); font-size: 13px; }
+.speaker-device-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.speaker-device-heading strong { font-size: 14px; font-weight: 500; }
+.speaker-device-heading span { color: var(--quiet); font-size: 12px; }
+.speaker-sync-empty { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.speaker-device-list { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
+.speaker-device-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line-soft); padding: 12px 0; }
+.speaker-offline-devices { margin-top: 12px; border-top: 1px solid var(--line-soft); }
+.speaker-offline-devices summary { padding: 12px 0; line-height: 20px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.speaker-offline-devices .speaker-device-list { margin-top: 0; }
+.speaker-offline-devices .speaker-device-row { align-items: center; padding: 4px 0; }
+.speaker-device-copy { display: grid; min-width: 0; gap: 4px; }
+.speaker-device-copy strong { font-size: 14px; font-weight: 500; }
+.speaker-device-copy small { color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.speaker-sync-section .speaker-connection-details { width: 100%; color: var(--ink); }
+.speaker-sync-section .speaker-connection-details summary,
+.speaker-sync-section .speaker-copy-status { color: var(--muted); }
+.speaker-sync-section .speaker-connection-details textarea { border-color: var(--line); color: var(--ink); background: var(--paper); }
+.speaker-sync-hide { display: flex; justify-content: flex-end; margin-top: 18px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+@media (max-width: 640px) {
+  .speaker-sync-heading { align-items: flex-start; }
+  .speaker-invite { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px; }
+  .speaker-invite-qr { width: 96px; height: 96px; }
+  .speaker-device-row { align-items: flex-start; }
+}

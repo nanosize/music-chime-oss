@@ -1,0 +1,32 @@
+.speaker-view { display: grid; min-height: 100vh; min-height: 100dvh; place-items: center; overflow: auto; padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); color: #a3aaa5; background: #000; }
+.speaker-view-content { display: flex; width: min(100%, 560px); flex-direction: column; align-items: center; padding: 28px 0; text-align: center; }
+.speaker-view-state { color: #a3aaa5; font-size: 15px; letter-spacing: .04em; }
+.speaker-view-state.is-playing { color: #c0c8c2; }
+.speaker-clock { margin-top: 30px; color: #c4cbc6; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(30px, 8vw, 48px); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.speaker-clock-caption { margin-top: 7px; color: #666e68; font-size: 12px; }
+.speaker-diagnostics { display: grid; width: min(100%, 340px); gap: 14px; margin: 36px 0 0; }
+.speaker-diagnostics > div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; border-bottom: 1px solid #1e211f; padding: 0 0 10px; }
+.speaker-diagnostics dt { color: #737a75; font-size: 13px; }
+.speaker-diagnostics dd { margin: 0; color: #adb5af; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; font-variant-numeric: tabular-nums; }
+.speaker-view-help { max-width: 34rem; margin: 20px 0 0; color: #777f79; font-size: 13px; line-height: 1.7; }
+.speaker-view-error { max-width: 34rem; margin: 18px 0 0; color: #d18c82; font-size: 13px; line-height: 1.6; }
+.speaker-connect-button { min-height: 48px; margin-top: 24px; border: 1px solid #454d47; border-radius: 8px; padding: 0 20px; color: #d2d8d3; background: #121513; font-size: 14px; }
+.speaker-connect-button:hover { border-color: #657168; background: #1a1f1b; }
+.speaker-view-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 26px; }
+.speaker-small-button { min-height: 38px; border: 1px solid #272c29; border-radius: 7px; padding: 0 12px; color: #8b938d; background: #080a09; font-size: 12px; }
+.speaker-small-button:hover, .speaker-small-button[aria-expanded="true"] { border-color: #424a44; color: #c0c8c2; background: #121513; }
+.speaker-connection-details { width: min(100%, 520px); margin-top: 16px; text-align: left; }
+.speaker-connection-details summary { min-height: 44px; padding: 12px; color: #adb5af; font-size: 14px; cursor: pointer; }
+.speaker-connection-details textarea { display: block; width: 100%; margin: 0 0 10px; border: 1px solid #303832; border-radius: 8px; padding: 10px; color: #c3cbc5; background: #0d100e; font: 16px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
+.speaker-copy-status { margin-left: 10px; color: #adb5af; font-size: 12px; }
+.speaker-delay-panel { display: grid; justify-items: center; gap: 14px; width: min(100%, 360px); margin-top: 16px; border: 1px solid #222724; border-radius: 10px; padding: 18px; background: #080a09; }
+.speaker-delay-value { color: #d0d6d1; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 18px; font-variant-numeric: tabular-nums; }
+.speaker-delay-buttons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.speaker-delay-buttons button { min-height: 40px; border: 1px solid #292f2b; border-radius: 6px; padding: 0 5px; color: #aab2ac; background: #101311; font-size: 12px; }
+.speaker-delay-buttons button:hover { border-color: #4c554e; color: #e0e5e1; background: #171c18; }
+.speaker-hidden-revision { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (orientation: landscape) and (min-width: 700px) {
+  .speaker-view-content { width: min(100%, 760px); }
+  .speaker-diagnostics { grid-template-columns: 1fr 1fr; width: min(100%, 520px); gap: 12px 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .speaker-view *, .speaker-view *::before, .speaker-view *::after { transition: none !important; } }
