@@ -25,7 +25,6 @@ interface ClockPanelProps {
   speakerVisible: boolean;
   onToggleCountdown: () => void;
   onOpenSettings: () => void;
-  onSecretTap: () => void;
   onToggleAudio: () => void;
   onToggleFullscreen: () => void;
   fullscreenActive: boolean;
@@ -55,7 +54,6 @@ export function ClockPanel({
   speakerVisible,
   onToggleCountdown,
   onOpenSettings,
-  onSecretTap,
   onToggleAudio,
   onToggleFullscreen,
   fullscreenActive,
@@ -167,10 +165,10 @@ export function ClockPanel({
     <>
       <header ref={topbarRef} className="topbar">
         <h1 className="site-brand">
-          <button type="button" className="brand-mark" aria-label="音楽チャイム" onClick={onSecretTap}>
+          <span className="brand-mark">
             <Icon name="clock" />
             <span className="brand-copy">音楽チャイム</span>
-          </button>
+          </span>
         </h1>
         <div className="topbar-actions">
           <button type="button" className="toolbar-button" id="scheduleOpen" onClick={onOpenSettings} aria-label="チャイム設定" aria-haspopup="dialog" aria-controls="scheduleDialog">

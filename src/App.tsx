@@ -22,7 +22,7 @@ import { useWakeLock } from './hooks/useWakeLock';
 import { ClockPanel } from './components/ClockPanel';
 import { ScheduleDialog } from './components/ScheduleDialog';
 import { useSpeakerHost } from './hooks/useSpeakerHost';
-import { isSyncUnavailable, SPEAKER_SYNC_UNAVAILABLE, SPEAKER_SYNC_UNLOCKED_KEY, SYNC_CHIME_MIN_LEAD_MS } from './lib/sync/protocol';
+import { isSyncUnavailable, SPEAKER_SYNC_UNAVAILABLE, SYNC_CHIME_MIN_LEAD_MS } from './lib/sync/protocol';
 import { CHIME_OUTPUT_RECOVERY_MS, ChimeScheduler, SCHEDULED_CHIME_RECOVERY_MS, scheduledOccurrenceMs, type ChimeEvent } from './lib/sync/chimeScheduler';
 import { createGeneratedStandardChime, scheduleBufferAtPerformance } from './lib/sync/chimeAudio';
 import { requestPlaybackAudioSession } from './lib/playbackAudioSession';
@@ -163,11 +163,7 @@ export default function App() {
   const pausedAtRef = useRef<number | null>(null);
   const [isIPadDevice] = useState(isIPad);
   const isIPadHomeApp = isIPadDevice && isStandaloneApp();
-  const [settingsOpen, setSettingsOpen] = useState<false | 'schedule' | 'speaker'>(false);
-  const [speakerSettingsVisible, setSpeakerSettingsVisible] = useState(true);
-  const [restoreSavedSpeaker, setRestoreSavedSpeaker] = useState(() => {
-    try { return sessionStorage.getItem(SPEAKER_SYNC_UNLOCKED_KEY) === '1'; } catch { return false; }
-  });
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [speakerServerAvailable, setSpeakerServerAvailable] = useState<boolean | null>(null);
   const [speakerServerMessage, setSpeakerServerMessage] = useState('');
   const [speakerRelayEnabled, setSpeakerRelayEnabled] = useState(false);
@@ -229,7 +225,6 @@ export default function App() {
   const toastTimerRef = useRef<number | undefined>(undefined);
   const schedulesRef = useRef(schedules);
   const soundsRef = useRef(sounds);
-  const secretTapRef = useRef<number[]>([]);
   const scheduleVersionRef = useRef(new Map<string, { signature: string; sound: ChimeSound | null; revision: number }>());
   const announcedChimeIdsRef = useRef(new Set<string>());
   const reservedChimesRef = useRef(new Map<string, string>());
@@ -244,14 +239,19 @@ export default function App() {
   const intervalIndex = schedules.findIndex((s,i)=> i+1<schedules.length &&
     minute>=mins(s.time) && minute<mins(schedules[i+1].time));
   const slot = schedules[intervalIndex];
-  const speaker = useSpeakerHost(import.meta.env.MODE === 'server' && restoreSavedSpeaker);
+  const speaker = useSpeakerHost(import.meta.env.MODE === 'server');
   const speakerTransitionRef = useRef(false);
   speakerClockRef.current = speaker.clock?.ready ? { offsetMs: speaker.clock.offsetMs } : null;
 
   useEffect(() => {
-    if (import.meta.env.MODE !== 'server' || !speakerSettingsVisible || !online) {
+    if (import.meta.env.MODE !== 'server' || !online) {
       setSpeakerServerAvailable(null);
       setSpeakerServerMessage('');
+      return;
+    }
+    if (!window.isSecureContext) {
+      setSpeakerServerAvailable(false);
+      setSpeakerServerMessage('端末間で同期するには、HTTPSでこのサイトを開いてください。');
       return;
     }
     let active = true;
@@ -275,7 +275,7 @@ export default function App() {
         setSpeakerServerMessage(errorMessage(error, 'スピーカー連携サーバーを利用できません。'));
       });
     return () => { active = false; };
-  }, [online, speakerSettingsVisible]);
+  }, [online]);
 
   const keepPlaybackAwake = speaker.active;
   const { request: requestWakeLock, release: releaseWakeLock } = useWakeLock(audioReady || keepPlaybackAwake);
@@ -1526,32 +1526,11 @@ export default function App() {
     nextActionLabel = '';
   }
 
-  const handleSecretTap = () => {
-    const timestamp = performance.now();
-    const taps = [...secretTapRef.current.filter((tap) => timestamp - tap <= 4000), timestamp];
-    secretTapRef.current = taps;
-    if (taps.length < 5) return;
-    secretTapRef.current = [];
-    setSpeakerSettingsVisible(true);
-    dismissToast();
-    setSettingsOpen('speaker');
-    if (!speaker.active) {
-      try {
-        if (localStorage.getItem(SPEAKER_SYNC_UNLOCKED_KEY) === '1') {
-          setRestoreSavedSpeaker(true);
-          sessionStorage.setItem(SPEAKER_SYNC_UNLOCKED_KEY, '1');
-        }
-      } catch { /* saved pairing is unavailable */ }
-    }
-  };
-
   const enableSpeakerSync = async () => {
     if (import.meta.env.MODE !== 'server' || speaker.active || speakerTransitionRef.current) return;
     speakerTransitionRef.current = true;
     try {
       await speaker.enable();
-      try { localStorage.setItem(SPEAKER_SYNC_UNLOCKED_KEY, '1'); } catch { /* pairing still works for this page */ }
-      try { sessionStorage.setItem(SPEAKER_SYNC_UNLOCKED_KEY, '1'); } catch { /* reloading may require reconnection */ }
       showToast('スピーカー連携を有効にしました。', 'success');
     } catch (error) {
       showToast(errorMessage(error, 'スピーカー連携を有効にできませんでした。'), 'error');
@@ -1565,9 +1544,6 @@ export default function App() {
     speakerTransitionRef.current = true;
     try {
       await speaker.disable();
-      setRestoreSavedSpeaker(false);
-      try { localStorage.removeItem(SPEAKER_SYNC_UNLOCKED_KEY); } catch { /* ignore unavailable storage */ }
-      try { sessionStorage.removeItem(SPEAKER_SYNC_UNLOCKED_KEY); } catch { /* ignore unavailable storage */ }
       showToast('スピーカー連携を無効にしました。', 'success');
       return true;
     } catch (error) {
@@ -1576,11 +1552,6 @@ export default function App() {
     } finally {
       speakerTransitionRef.current = false;
     }
-  };
-
-  const hideSpeakerFeature = async () => {
-    if (!(await disableSpeakerSync())) return;
-    setSpeakerSettingsVisible(false);
   };
 
   const disconnectSpeakerDevice = async (deviceId: string) => {
@@ -1610,10 +1581,9 @@ export default function App() {
           audioNeedsResume={audioReady && chimeOutputInterrupted}
           hasEnabledAudio={hasEnabledAudio}
           online={online}
-          speakerVisible={speakerSettingsVisible && import.meta.env.MODE === 'server'}
+          speakerVisible={import.meta.env.MODE === 'server'}
           onToggleCountdown={() => setCountdownMode((value) => !value)}
-          onOpenSettings={() => { dismissToast(); setSettingsOpen('schedule'); }}
-          onSecretTap={handleSecretTap}
+          onOpenSettings={() => { dismissToast(); setSettingsOpen(true); }}
           onToggleAudio={() => void enableAudio()}
           onToggleFullscreen={() => void toggleFullscreen()}
           fullscreenActive={isFullscreen || presentationMode}
@@ -1621,9 +1591,8 @@ export default function App() {
           showFullscreenButton={!isIPadHomeApp}
         />
         <ScheduleDialog
-          open={settingsOpen !== false}
+          open={settingsOpen}
           notice={toast && <Notice value={toast} dismiss={dismissToast} />}
-          focusSpeaker={settingsOpen === 'speaker'}
           schedules={schedules}
           sounds={sounds}
           loadError={loadError}
@@ -1640,7 +1609,7 @@ export default function App() {
           onAddSoundFiles={(files) => void addSoundFiles(files)}
           onExport={() => void exportSettings()}
           onImport={(file) => void importSettings(file)}
-          speakerSync={speakerSettingsVisible ? {
+          speakerSync={{
             active: speaker.active,
             status: speaker.status,
             inviteUrl: speaker.inviteUrl,
@@ -1660,8 +1629,7 @@ export default function App() {
             onRefreshInvite: speaker.reissueInvite,
             onCalibrate: speaker.calibrate,
             onDisconnectDevice: (deviceId) => void disconnectSpeakerDevice(deviceId),
-            onHideFeature: () => void hideSpeakerFeature(),
-          } : null}
+          }}
         />
       </div>
     </>

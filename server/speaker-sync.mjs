@@ -213,7 +213,10 @@ function secureOriginOrLocal(request) {
       && parsed.host.toLowerCase() === workerProxy.host.toLowerCase()) return true;
     const remote = request.socket.remoteAddress ?? '';
     const loopback = remote === '::1' || remote === '127.0.0.1' || remote === '::ffff:127.0.0.1';
-    if (['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname) && loopback) return true;
+    // Docker port publishing may replace the host's loopback address with a bridge IP.
+    // Keep the same-origin check and only allow literal localhost origins in this mode.
+    if (['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)
+      && (loopback || process.env.SPEAKER_SYNC_DOCKER_LOCALHOST === 'true')) return true;
     if (parsed.protocol !== 'https:') return false;
     if (request.socket.encrypted) return true;
     const trustedProxyAddresses = new Set(String(process.env.SPEAKER_SYNC_TRUSTED_PROXY_ADDRESSES ?? '127.0.0.1,::1,::ffff:127.0.0.1')

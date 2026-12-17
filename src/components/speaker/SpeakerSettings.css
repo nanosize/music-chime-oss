@@ -32,7 +32,6 @@
 .speaker-sync-section .speaker-connection-details summary,
 .speaker-sync-section .speaker-copy-status { color: var(--muted); }
 .speaker-sync-section .speaker-connection-details textarea { border-color: var(--line); color: var(--ink); background: var(--paper); }
-.speaker-sync-hide { display: flex; justify-content: flex-end; margin-top: 18px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
 @media (max-width: 640px) {
   .speaker-sync-heading { align-items: flex-start; }
   .speaker-invite { grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px; }

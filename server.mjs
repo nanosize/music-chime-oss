@@ -1,5 +1,6 @@
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { createServer as createSecureServer } from 'node:https';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -177,7 +178,16 @@ async function serveFile(request, response, pathname) {
   stream.pipe(response);
 }
 
-const server = createServer(async (request, response) => {
+const { TLS_CERT_FILE, TLS_KEY_FILE } = process.env;
+if (Boolean(TLS_CERT_FILE) !== Boolean(TLS_KEY_FILE)) {
+  throw new Error('Set both TLS_CERT_FILE and TLS_KEY_FILE to enable HTTPS');
+}
+const server = TLS_CERT_FILE ? createSecureServer({
+  cert: await readFile(TLS_CERT_FILE),
+  key: await readFile(TLS_KEY_FILE),
+}) : createServer();
+
+server.on('request', async (request, response) => {
   try {
     const requestUrl = new URL(request.url ?? '/', `http://${request.headers.host ?? 'localhost'}`);
     if (requestUrl.pathname === '/api/health') {
@@ -220,5 +230,5 @@ const server = createServer(async (request, response) => {
 const speakerSync = attachSpeakerSync(server);
 
 server.listen(port, host, () => {
-  console.log(`音楽チャイム Node.js server listening at http://${host}:${server.address().port}`);
+  console.log(`音楽チャイム Node.js server listening at ${TLS_CERT_FILE ? 'https' : 'http'}://${host}:${server.address().port}`);
 });

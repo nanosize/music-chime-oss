@@ -10,7 +10,6 @@ import { SpeakerSettings, type SpeakerSettingsProps } from './speaker/SpeakerSet
 interface ScheduleDialogProps {
   open: boolean;
   notice: ReactNode;
-  focusSpeaker: boolean;
   schedules: ChimeSchedule[];
   sounds: LibrarySound[];
   loadError: string;
@@ -27,7 +26,7 @@ interface ScheduleDialogProps {
   onAddSoundFiles: (files: File[]) => void;
   onExport: () => void;
   onImport: (file: File) => void;
-  speakerSync: SpeakerSettingsProps | null;
+  speakerSync: SpeakerSettingsProps;
 }
 
 function SoundRow({
@@ -165,7 +164,6 @@ function ScheduleEditor({
 export function ScheduleDialog({
   open,
   notice,
-  focusSpeaker,
   schedules,
   sounds,
   loadError,
@@ -200,7 +198,7 @@ export function ScheduleDialog({
   const [selected, setSelected] = useState<Tab>('schedule');
   const tabs: Tab[] = ['schedule', 'library'];
   if (offlineSupported) tabs.push('offline');
-  if (speakerSync) tabs.push('speaker');
+  tabs.push('speaker');
   const active = tabs.includes(selected) ? selected : 'schedule';
   const detail = !!(open && active==='schedule' && slot && end && !editing);
   const savedScroll = useRef(0);
@@ -232,18 +230,15 @@ export function ScheduleDialog({
       if (dialog.open) dialog.close();
       return;
     }
-    setSelected(focusSpeaker ? 'speaker' : 'schedule');
+    setSelected('schedule');
     if (!dialog.open) dialog.showModal();
-  }, [open, focusSpeaker]);
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!open) return;
     const panel = document.getElementById('panel-' + active);
     if (panel) panel.scrollTop = 0;
-    if (focusSpeaker && active === 'speaker' && document.activeElement?.getAttribute('role') !== 'tab') {
-      document.getElementById('speakerSyncHeading')?.focus({ preventScroll: true });
-    }
-  }, [open, active, focusSpeaker]);
+  }, [open, active]);
 
   useLayoutEffect(() => {
     if (editing) document.getElementById('panel-schedule')?.scrollTo(0, 0);
@@ -348,7 +343,7 @@ export function ScheduleDialog({
           <div>
             <h3 id="libraryHeading">音源ライブラリ</h3>
             <p>追加音源の合計 {usedSoundKilobytes} / {MAX_CUSTOM_AUDIO_KILOBYTES.toLocaleString('ja-JP')} KB</p>
-            {speakerSync?.active && <p>試聴は親機と接続中の子機で再生します。</p>}
+            {speakerSync.active && <p>試聴は親機と接続中の子機で再生します。</p>}
           </div>
           <input ref={libraryInputRef} className="file-input" id="libraryFileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" multiple aria-label="ライブラリに追加する音源" onChange={handleAddSounds} />
           <button type="button" className="add-button" id="addLibrarySound" disabled={!settingsReady} onClick={() => libraryInputRef.current?.click()}><Icon name="plus" />音源を追加</button>
@@ -376,14 +371,14 @@ export function ScheduleDialog({
       {offlineSupported && <div role="tabpanel" id="panel-offline" aria-labelledby="tab-offline" hidden={active !== 'offline'}>
         {open && <OfflineSettings />}
       </div>}
-      {speakerSync && <div role="tabpanel" id="panel-speaker" aria-labelledby="tab-speaker" hidden={active !== 'speaker'}>
+      <div role="tabpanel" id="panel-speaker" aria-labelledby="tab-speaker" hidden={active !== 'speaker'}>
         {open && (import.meta.env.MODE === 'server' ? <SpeakerSettings {...speakerSync} /> :
           <section className="library-section">
             <h3 id="speakerSyncHeading" tabIndex={-1}>スピーカー連携</h3>
             <p>複数端末の同期には専用サーバーが必要です。</p>
             <a href="https://github.com/nanosize/music-chime-oss#speaker" target="_blank" rel="noopener noreferrer">サーバー版の使い方</a>
           </section>)}
-      </div>}
+      </div>
       {open && notice}
       <a className="dialog-version" href="https://github.com/nanosize/music-chime-oss" target="_blank" rel="noopener noreferrer">ソースコード · AGPL-3.0</a>
     </dialog>

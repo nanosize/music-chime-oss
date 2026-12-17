@@ -4,7 +4,6 @@ export const SPEAKER_PAGE_PATHS = [SPEAKER_PAGE_PATH, `${SPEAKER_PAGE_PATH}/`, `
 export const SPEAKER_SYNC_HOST_STORAGE_KEY = 'music-chime:speaker-sync:host:v1';
 export const SPEAKER_SYNC_DEVICE_STORAGE_KEY = 'music-chime:speaker-sync:device:v1';
 export const SPEAKER_SYNC_DELAY_STORAGE_KEY = 'music-chime:speaker-sync:manual-delay:v1';
-export const SPEAKER_SYNC_UNLOCKED_KEY = 'music-chime:speaker-sync:unlocked:v1';
 export const SPEAKER_SYNC_UNAVAILABLE = '同期は現在利用できません。時間をおいて再接続してください。';
 export const SYNC_CHIME_MIN_LEAD_MS = 120;
 

@@ -24,7 +24,6 @@ export interface SpeakerSettingsProps {
   onRefreshInvite: () => Promise<void>;
   onCalibrate: (ids: string[], signal: AbortSignal, progress: (id: string, retry: number) => void) => Promise<Map<string, number>>;
   onDisconnectDevice: (deviceId: string) => void;
-  onHideFeature: () => void;
 }
 
 function statusLabel(status: SpeakerStatus): string {
@@ -62,7 +61,6 @@ export function SpeakerSettings({
   onRefreshInvite,
   onCalibrate,
   onDisconnectDevice,
-  onHideFeature,
 }: SpeakerSettingsProps) {
   const [measuring, setMeasuring] = useState('');
   const [report, setReport] = useState('');
@@ -282,9 +280,6 @@ export function SpeakerSettings({
       )}
       {error && <p className="speaker-sync-error" role="alert">{error}</p>}
       <ConnectionDetails log={connectionLog} buttonClass="json-button" />
-      <div className="speaker-sync-hide">
-        <button type="button" className="json-button" disabled={!online && active} onClick={onHideFeature}>隠し機能を非表示にする</button>
-      </div>
     </section>
   );
 }

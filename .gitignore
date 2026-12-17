@@ -20,3 +20,7 @@ runtime/ipad-tests/
 *.webm
 public/audio/
 public/assets/
+
+/certs/
+*.pem
+*.key
